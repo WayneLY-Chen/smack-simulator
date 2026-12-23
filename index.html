@@ -1,0 +1,50 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>啪！抽屁股模擬器</title>
+<style>
+*{box-sizing:border-box;user-select:none;touch-action:manipulation}
+body{margin:0;height:100dvh;overflow:hidden;background:#182044;color:#fff4ce;font:bold 16px "Microsoft JhengHei",sans-serif;text-align:center}
+canvas,#play{position:fixed;inset:0;width:100%;height:100%;outline:none}
+#play{cursor:pointer;background:radial-gradient(ellipse,transparent 55%,#080f3255),radial-gradient(#ffffff10 1px,transparent 1.5px) 0 0/10px 10px}
+header,footer{position:absolute;left:0;width:100%;pointer-events:none}
+header{top:4%}
+h1{font-size:clamp(26px,5vh,55px);margin:0 0 12px;letter-spacing:2px;font-style:italic;text-shadow:3px 4px #c43542}
+b{display:inline-block;background:#c33431;padding:5px 15px;transform:skew(-8deg);color:white;font:900 clamp(14px,2.2vh,22px) Arial}
+b:last-child{background:#097674}
+em{padding:0 12px;color:#ffce35}
+footer{bottom:4%;display:grid;gap:12px;justify-items:center}
+button{font:inherit;cursor:pointer;pointer-events:auto;color:inherit;border:0;background:none;min-height:44px}
+#go{background:#ffd33d;color:#251c34;border:3px solid #15102d;border-radius:16px;font-size:22px;letter-spacing:3px;padding:12px 54px;box-shadow:0 6px #d36224,0 9px #130e29}
+#go:active{transform:translateY(5px);box-shadow:0 2px #d36224}
+aside{position:absolute;top:4%;right:3%;display:flex;gap:6px}
+aside button{border:1px solid #ffffff50;background:#101737;border-radius:24px;padding:0 15px;font-size:14px}
+#pow{position:absolute;top:37%;left:55%;font-size:clamp(38px,8vh,78px);color:#ffdc21;text-shadow:4px 4px #ae1726;opacity:0;pointer-events:none}
+@media(orientation:portrait){aside{top:auto;bottom:2%;right:0;width:100%;justify-content:center}footer{bottom:12%}header{top:6%}}
+@media(orientation:portrait) and (max-height:730px){footer{bottom:8%}header{top:2%}aside{justify-content:space-between;padding:0 8px}#go{padding:8px 26px}}
+@media(orientation:landscape) and (max-height:720px){header{top:2%}h1{font-size:22px;margin:0 0 4px}footer{bottom:4%;display:flex;justify-content:center;gap:20px}#go{font-size:17px;padding:7px 26px}aside{flex-direction:column;right:1%;top:2%}aside button{font-size:12px;padding:0 9px}}
+</style>
+<canvas id="game"></canvas><div id="play"></div><header><h1>啪！抽屁股模擬器</h1><b>Wayne</b><em>VS</em><b>Anthony Tsai</b></header>
+<footer><div id="score" aria-live="polite">已抽 0 下</div><button id="go" disabled>準備中</button></footer>
+<aside><button id="sound">音效開</button><button id="reset">歸零</button></aside><i id="pow">啪！</i>
+<script src="index.js"></script><script>
+const el=id=>document.getElementById(id)
+let count=0,audio,on=true
+window.readyGame=()=>{el('go').disabled=false;el('go').textContent='抽一下！'}
+function strike(){
+ if(!window.swing)return
+ try{audio??=new AudioContext();audio.resume()}catch{}
+ window.swing('go')
+}
+el('play').onclick=el('go').onclick=strike
+el('reset').onclick=()=>{window.swing?.('reset');count=0;el('score').textContent='已抽 0 下'}
+el('sound').onclick=()=>{el('sound').textContent=(on=!on)?'音效開':'音效關'}
+window.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();strike()}})
+window.hit=()=>{
+ el('score').textContent='已抽 '+(++count)+' 下'
+ el('pow').animate([{opacity:1,transform:'scale(.5)'},{opacity:1,transform:'rotate(-14deg) translateY(-25px)'},{opacity:0,transform:'translateY(-75px)'}],380)
+ if(!audio||!on)return
+ const buf=audio.createBuffer(1,audio.sampleRate*.13,audio.sampleRate),d=buf.getChannelData(0)
+ for(let i=0;i<d.length;i++)d[i]=(Math.random()-.5)*Math.exp(-9*i/d.length)
+ const s=audio.createBufferSource();s.buffer=buf;s.connect(audio.destination);s.start()
+ const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.frequency.value=340;o.frequency.exponentialRampToValueAtTime(68,t+.12);g.gain.value=.34;g.gain.exponentialRampToValueAtTime(.001,t+.17);o.connect(g).connect(audio.destination);o.start();o.stop(t+.18)
+}
+new Engine({executable:'index',canvas:el('game'),canvasResizePolicy:2,fileSizes:{"index.pck": 572848, "index.wasm": 39513091},focusCanvas:false,gdextensionLibs:[]}).startGame({onProgress:(i,n)=>{if(n&&el('go').disabled)el('go').textContent='載入 '+Math.round(i/n*100)+'%'}}).catch(()=>el('go').textContent='請開啟 WebGL 2')
+</script></html>
